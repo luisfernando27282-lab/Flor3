@@ -1,0 +1,519 @@
+<meta name='viewport' content='width=device-width, initial-scale=1'/><!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Flora Pura São Romão</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+
+<style>
+
+*{
+margin:0;
+padding:0;
+box-sizing:border-box;
+font-family:Poppins,sans-serif;
+}
+
+body{
+background:#f4f4f4;
+}
+
+/* HEADER */
+
+header{
+background:linear-gradient(90deg,#0f2027,#203a43,#2c5364);
+color:white;
+padding:20px;
+text-align:center;
+}
+
+/* BOTÃO CARRINHO */
+
+.cart-btn{
+position:fixed;
+top:20px;
+right:20px;
+background:#25D366;
+color:white;
+padding:12px 18px;
+border-radius:10px;
+cursor:pointer;
+font-weight:bold;
+z-index:999;
+transition:0.3s;
+}
+
+.cart-btn:hover{
+transform:scale(1.1);
+}
+
+/* CONTAINER */
+
+.container{
+padding:30px;
+max-width:1200px;
+margin:auto;
+}
+
+/* FILTROS */
+
+.filtros{
+display:flex;
+gap:10px;
+flex-wrap:wrap;
+margin-bottom:20px;
+}
+
+.filtros input,
+.filtros select{
+padding:10px;
+border-radius:8px;
+border:none;
+}
+
+/* PRODUTOS */
+
+.produtos{
+display:grid;
+grid-template-columns:repeat(auto-fit,minmax(250px,1fr));
+gap:20px;
+}
+
+.produto{
+background:white;
+padding:15px;
+border-radius:12px;
+box-shadow:0 5px 15px rgba(0,0,0,0.1);
+position:relative;
+transition:0.3s;
+}
+
+.produto:hover{
+transform:translateY(-5px);
+}
+
+/* TAG */
+
+.tag{
+position:absolute;
+top:10px;
+left:10px;
+background:orange;
+color:white;
+padding:5px 10px;
+border-radius:5px;
+font-size:12px;
+animation:pulse 1s infinite;
+}
+
+@keyframes pulse{
+0%{transform:scale(1);}
+50%{transform:scale(1.1);}
+100%{transform:scale(1);}
+}
+
+/* FAVORITO */
+
+.fav{
+position:absolute;
+top:10px;
+right:10px;
+font-size:22px;
+cursor:pointer;
+}
+
+/* IMAGEM */
+
+.produto img{
+width:100%;
+height:200px;
+object-fit:cover;
+border-radius:10px;
+}
+
+/* PREÇO */
+
+.estrelas{
+color:gold;
+}
+
+.preco-antigo{
+color:red;
+text-decoration:line-through;
+}
+
+.preco-atual{
+font-size:22px;
+font-weight:bold;
+}
+
+/* BOTÕES */
+
+button{
+width:100%;
+padding:10px;
+margin-top:5px;
+border:none;
+border-radius:6px;
+cursor:pointer;
+font-weight:bold;
+}
+
+.add{
+background:#0f2027;
+color:white;
+}
+
+.buy{
+background:#25D366;
+color:white;
+}
+
+.details{
+background:#203a43;
+color:white;
+}
+
+.details-box{
+display:none;
+background:#eee;
+padding:10px;
+margin-top:5px;
+border-radius:8px;
+}
+
+/* CARRINHO */
+
+.cart{
+position:fixed;
+right:-400px;
+top:0;
+width:350px;
+height:100%;
+background:white;
+box-shadow:-5px 0 15px rgba(0,0,0,0.2);
+padding:20px;
+transition:0.3s;
+z-index:1000;
+overflow:auto;
+}
+
+.cart.active{
+right:0;
+}
+
+.cart-item{
+border-bottom:1px solid #ddd;
+padding:10px;
+}
+
+.total{
+font-size:20px;
+font-weight:bold;
+margin-top:10px;
+}
+
+.checkout{
+background:#25D366;
+color:white;
+padding:12px;
+margin-top:10px;
+text-align:center;
+border-radius:8px;
+cursor:pointer;
+}
+
+</style>
+</head>
+<body>
+
+<header>
+<h1>Flora Pura São Romão</h1>
+<p>Perfumes Premium</p>
+</header>
+
+<div class="cart-btn" onclick="toggleCart()">
+🛒 Carrinho (<span id="cartCount">0</span>)
+</div>
+
+<div class="cart" id="cart">
+
+<h2>Seu Carrinho</h2>
+
+<div id="cartItems"></div>
+
+<div class="total">
+Total: R$ <span id="cartTotal">0.00</span>
+</div>
+
+<div class="checkout" onclick="finalizarPedido()">
+Finalizar Pedido
+</div>
+
+</div>
+
+<div class="container">
+
+<div class="filtros">
+
+<input type="text" placeholder="Pesquisar perfume..."
+onkeyup="pesquisar(this.value)">
+
+<select onchange="filtrarGenero(this.value)">
+<option value="todos">Todos</option>
+<option value="masculino">Masculino</option>
+<option value="feminino">Feminino</option>
+</select>
+
+<select onchange="ordenarPreco(this.value)">
+<option value="">Ordenar preço</option>
+<option value="menor">Mais barato</option>
+<option value="maior">Mais caro</option>
+</select>
+
+</div>
+
+<div class="produtos" id="listaProdutos"></div>
+
+</div>
+
+<script>
+
+let cart=[];
+let favoritos=[];
+
+/* PERFUMES COM IMAGENS */
+
+let perfumes=[
+
+{
+nome:"Perseu",
+preco:129.90,
+antigo:159.90,
+genero:"masculino",
+mais:true,
+img:"https://share.google/NQtiPwKrob1HIbu3V",
+desc:" Perfume masculino intenso e marcante."
+},
+
+{
+nome:"Selvagem",
+preco:159.90,
+antigo:199.90,
+genero:"masculino",
+mais:false,
+img:"https://share.google/BTtYzomhgB2ynImkw",
+desc:"Perfume elegante."
+},
+
+{
+nome:"Dulce Romace",
+preco:179.90,
+antigo:229.90,
+genero:"masculino",
+mais:true,
+img:"https://share.google/VoLHiEO07EXCeosjD",
+desc:" Perfume forte..."
+},
+
+{
+nome:"gold flora",
+preco:139.90,
+antigo:179.90,
+genero:"masculino",
+mais:false,
+img:"https://share.google/xHwBoxWet6AIWiZwg",
+desc:" Perfume marcante."
+},
+
+{
+nome:"149 Blue",
+preco:149.90,
+antigo:189.90,
+genero:"masculino",
+mais:true,
+img:"https://share.google/yRyituECivdYWH3kd",
+desc:"Perfume bom..."
+},
+
+{
+nome:"Helena",
+preco:169.90,
+antigo:219.90,
+genero:"feminino",
+mais:false,
+img:"https://share.google/2xNZ2rTm1IcznC4f4",
+desc:"Perfume muito bom..."
+},
+
+{
+nome:"Flora",
+preco:119.90,
+antigo:159.90,
+genero:"feminino",
+mais:false,
+img:"https://share.google/0MpNrunXRGQnIWQJz",
+desc:"Inspirado no Euphoria Calvin Klein. Perfume doce."
+}
+
+];
+
+let lista=[...perfumes];
+
+function mostrar(){
+
+let html="";
+
+lista.forEach((p,i)=>{
+
+let fav=favoritos.includes(p.nome)?"❤️":"🤍";
+
+html+=`
+
+<div class="produto">
+
+${p.mais?'<div class="tag">MAIS VENDIDO</div>':''}
+
+<div class="fav" onclick="toggleFav('${p.nome}')">${fav}</div>
+
+<img src="${p.img}">
+
+<h3>${p.nome}</h3>
+
+<div class="estrelas">★★★★★</div>
+
+<div class="preco-antigo">R$ ${p.antigo}</div>
+<div class="preco-atual">R$ ${p.preco}</div>
+
+<button class="details" onclick="toggleDetails(${i})">Detalhes</button>
+
+<div class="details-box" id="d${i}">
+${p.desc}
+</div>
+
+<button class="add" onclick="addCart('${p.nome}',${p.preco})">Adicionar</button>
+
+<button class="buy" onclick="buy('${p.nome}',${p.preco})">Comprar</button>
+
+</div>
+
+`;
+
+});
+
+document.getElementById("listaProdutos").innerHTML=html;
+
+}
+
+function pesquisar(txt){
+
+txt=txt.toLowerCase();
+lista=perfumes.filter(p=>p.nome.toLowerCase().includes(txt));
+mostrar();
+
+}
+
+function filtrarGenero(g){
+
+if(g=="todos") lista=[...perfumes];
+else lista=perfumes.filter(p=>p.genero==g);
+
+mostrar();
+
+}
+
+function ordenarPreco(t){
+
+if(t=="menor") lista.sort((a,b)=>a.preco-b.preco);
+if(t=="maior") lista.sort((a,b)=>b.preco-a.preco);
+
+mostrar();
+
+}
+
+function toggleDetails(i){
+
+let box=document.getElementById("d"+i);
+box.style.display=box.style.display=="block"?"none":"block";
+
+}
+
+function toggleFav(nome){
+
+if(favoritos.includes(nome))
+favoritos=favoritos.filter(f=>f!=nome);
+else favoritos.push(nome);
+
+mostrar();
+
+}
+
+function toggleCart(){
+
+document.getElementById("cart").classList.toggle("active");
+
+}
+
+function addCart(nome,preco){
+
+cart.push({nome,preco});
+updateCart();
+
+}
+
+function updateCart(){
+
+let html="";
+let total=0;
+
+cart.forEach(item=>{
+
+total+=item.preco;
+
+html+=`
+<div class="cart-item">
+${item.nome}<br>
+R$ ${item.preco}
+</div>
+`;
+
+});
+
+document.getElementById("cartItems").innerHTML=html;
+document.getElementById("cartTotal").innerText=total.toFixed(2);
+document.getElementById("cartCount").innerText=cart.length;
+
+}
+
+function buy(nome,preco){
+
+let msg="Olá quero comprar "+nome+" por R$ "+preco;
+window.open("https://wa.me/5538998771025?text="+encodeURIComponent(msg));
+
+}
+
+function finalizarPedido(){
+
+let msg="Pedido:%0A";
+let total=0;
+
+cart.forEach(item=>{
+msg+=item.nome+" R$ "+item.preco+"%0A";
+total+=item.preco;
+});
+
+msg+="Total: R$ "+total;
+
+window.open("https://wa.me/5538998771025?text="+msg);
+
+}
+
+mostrar();
+
+</script>
+
+</body>
+</html>
